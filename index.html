@@ -1269,9 +1269,65 @@ function svgParab(o){
   return `<svg viewBox="0 0 300 200" role="img" aria-label="Parabola grafikonja">${out}</svg>`;
 }
 
+/* ---------- munka: test a talajon, húzóerő (vízszintes vagy ferde), a végső helyzet szaggatottan, alatta az elmozdulás ---------- */
+/* o = { ang (fok, 0 = vízszintes), label, s, parts:true → Fx és Fy összetevő, fx, fy, note } */
+function svgMunka(o){
+  const gy = 122, bx = 30, bw = 56, bh = 42, ex = 208;
+  const ang = (o.ang || 0) * Math.PI / 180, len = 96;
+  const ax = bx + bw, ay = gy - bh / 2;                    /* támadáspont: a test jobb oldalának közepe */
+  const tx = ax + len * Math.cos(ang), ty = ay - len * Math.sin(ang);
+  let out = hatchLine(gy, 12, 288, null);
+  out += `<rect x="${ex}" y="${gy - bh}" width="${bw}" height="${bh}" rx="3" class="fig-dash" fill="none"/>`;
+  out += `<rect x="${bx}" y="${gy - bh}" width="${bw}" height="${bh}" rx="3" class="fig-body"/>`;
+  if(ang && o.parts){
+    out += vecArrow(ax, ay, tx, ay, "q") + vecArrow(tx, ay, tx, ty, "q");
+    out += txt((ax + tx) / 2, ay + 11, o.fx || "Fx", "fig-lbl q");
+    out += txt(tx + 8, (ay + ty) / 2 - 4, o.fy || "Fy", "fig-lbl q", "start");
+  }
+  out += vecArrow(ax, ay, tx, ty, "f");
+  out += ang ? txt((ax + tx) / 2 - 8, (ay + ty) / 2 - 8, o.label || "F", "fig-lbl f", "end")
+             : txt((ax + tx) / 2, ay - 12, o.label || "F", "fig-lbl f");
+  /* elmozdulás: a kezdő és a végső helyzet bal alsó sarka között */
+  const sy = gy + 24;
+  out += `<line x1="${bx}" y1="${gy + 12}" x2="${bx}" y2="${sy + 5}" class="fig-thin"/>`
+      +  `<line x1="${ex}" y1="${gy + 12}" x2="${ex}" y2="${sy + 5}" class="fig-thin"/>`
+      +  vecArrow(bx, sy, ex, sy, "g") + txt((bx + ex) / 2, sy + 14, o.s || "s", "fig-ang");
+  if(o.note) out += txt(150, 188, o.note, "fig-side");
+  /* fölül csak annyi hely, amennyi a nyílnak és a feliratnak kell */
+  const top = Math.round(Math.max(0, Math.min(ty, ay) - 30)), mag = (o.note ? 200 : 172) - top;
+  return `<svg viewBox="0 ${top} 300 ${mag}" role="img" aria-label="Húzott test és az elmozdulása">${out}</svg>`;
+}
+
+/* ---------- ferde erő felbontása: F az átfogó, Fx vízszintes, Fy függőleges (derékszögű háromszög) ---------- */
+/* o = { F, Fx, Fy (címkék), ar:[fx, fy] arány a rajzhoz } */
+function svgBontas(o){
+  const ar = o.ar || [4, 3], k = Math.min(150 / ar[0], 104 / ar[1]);
+  const w = ar[0] * k, h = ar[1] * k, x0 = 56, y0 = 146, C = [x0 + w, y0], T = [x0 + w, y0 - h];
+  let out = `<path d="M ${C[0] - 11} ${y0} L ${C[0] - 11} ${y0 - 11} L ${C[0]} ${y0 - 11}" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".65"/>`;
+  out += vecArrow(x0, y0, C[0], C[1], "q") + vecArrow(C[0], C[1], T[0], T[1], "q") + vecArrow(x0, y0, T[0], T[1], "f");
+  out += txt((x0 + T[0]) / 2 - 8, (y0 + T[1]) / 2 - 8, o.F || "F", "fig-lbl f", "end");
+  out += txt((x0 + C[0]) / 2, y0 + 15, o.Fx || "Fx", "fig-lbl q");
+  out += txt(C[0] + 8, (y0 + T[1]) / 2, o.Fy || "Fy", "fig-lbl q", "start");
+  return `<svg viewBox="0 0 300 170" role="img" aria-label="A ferde erő felbontása vízszintes és függőleges összetevőre">${out}</svg>`;
+}
+
+/* ---------- pálya és elmozdulás: a görbe a pálya, az A-ból B-be mutató egyenes nyíl az elmozdulás ---------- */
+/* o = { nev (a nyíl címkéje), palya (a görbe címkéje) } */
+function svgPalya(o){
+  const A = [212, 46], B = [92, 146];
+  let out = `<path d="M 246 18 C 232 26 220 34 ${A[0]} ${A[1]} C 196 74 214 150 160 162 C 132 168 110 158 ${B[0]} ${B[1]} C 74 134 60 116 48 96" class="fig-ground"/>`;
+  out += vecArrow(A[0], A[1], B[0], B[1], "g");
+  out += `<circle cx="${A[0]}" cy="${A[1]}" r="3.6" class="fig-dot"/><circle cx="${B[0]}" cy="${B[1]}" r="3.6" class="fig-dot"/>`;
+  out += txt(A[0] + 12, A[1] + 4, "A", "fig-side", "start") + txt(B[0] - 6, B[1] + 16, "B", "fig-side", "end");
+  out += txt((A[0] + B[0]) / 2 - 10, (A[1] + B[1]) / 2 - 10, o.nev == null ? "elmozdulás (s)" : o.nev, "fig-lbl g", "end");
+  out += txt(222, 150, o.palya == null ? "pálya" : o.palya, "fig-side", "start");
+  return `<svg viewBox="0 0 300 180" role="img" aria-label="Pálya és elmozdulás">${out}</svg>`;
+}
+
 const figHTML = f => !f ? "" :
   (f.type === "force" ? svgForce(f) : f.type === "spring" ? svgSpring(f) :
    f.type === "torque" ? svgTorque(f) : f.type === "lever" ? svgLever(f) : f.type === "parab" ? svgParab(f) :
+   f.type === "munka" ? svgMunka(f) : f.type === "bontas" ? svgBontas(f) : f.type === "palya" ? svgPalya(f) :
    f.type === "right" ? svgRight(f) : svgIso(f)) +
   '<span class="cap">' + (f.cap || "az ábra méretarányos") + '</span>';
 
@@ -3720,6 +3776,82 @@ OSI 2·1   → hálózat-hozzáférési</div>
 `;
 
 /* ================= FIZIKA: FORGATÓNYOMATÉK ================= */
+const LESSON_MUNKA = `
+<p class="lead">A hétköznapi „munka” mást jelent, mint a fizikai. Fizikában csak akkor végez munkát egy erő, ha a test <b>elmozdul</b> — és csak az számít, ami az <b>erő irányába</b> esik.</p>
+
+<h2>1. A munka</h2>
+<div class="note">
+  <p class="note-label">Definíció</p>
+  <p><b>Munka:</b> az erő és az <b>erő irányában történő elmozdulás</b> szorzata.</p>
+</div>
+<ul>
+  <li>jele: <span class="m">W</span></li>
+  <li>képlete: <span class="m">W = F · s</span></li>
+  <li>mértékegysége: <span class="m">J</span> (joule) <span class="m">= N · m</span></li>
+</ul>
+<p><b>1 J</b> munkát végez az <b>1 N</b> erő, ha a test <b>1 m</b>-rel mozdul el az erő irányában.</p>
+
+<h2>2. Pálya és elmozdulás</h2>
+<div class="figure">${svgPalya({})}<span class="cap">a görbe a pálya · az egyenes nyíl az elmozdulás</span></div>
+<ul>
+  <li><b>pálya</b>: az a vonal, amelyen a test ténylegesen haladt</li>
+  <li><b>elmozdulás</b>: a kezdőpontból (A) a végpontba (B) mutató egyenes — jele <span class="m">s</span>, méterben</li>
+</ul>
+<p>A képletben az <b>s</b> az elmozdulás.</p>
+
+<h2>3. Vízszintes erő</h2>
+<div class="figure">${svgMunka({ label:"F₁", s:"s₁" })}<span class="cap">az erő és az elmozdulás egy irányba mutat</span></div>
+<div class="column"><b>W₁ = F₁ · s₁</b></div>
+<div class="works">
+${work("F = 50 N,  s = 4 m", [
+  ["W = F · s = 50 · 4", ""]
+], "200 J")}
+${work("F = 20 N,  s = 150 cm", [
+  ["s = 150 cm = <i>1,5 m</i>", "az elmozdulás méterben megy a képletbe"],
+  ["W = 20 · 1,5", ""]
+], "30 J")}
+</div>
+<p>A képlet átrendezve: <span class="m">F = W / s</span> és <span class="m">s = W / F</span>.</p>
+
+<h2>4. Ferde erő — felbontás</h2>
+<div class="figure">${svgMunka({ ang:35, label:"F₂", s:"s₂" })}<span class="cap">a testet ferdén húzzuk</span></div>
+<p>A ferde erőt két <b>összetevőre</b> bontjuk: egy <b>vízszintesre</b> (<span class="m">Fx</span>) és egy <b>függőlegesre</b> (<span class="m">Fy</span>). A három erő egy <b>derékszögű háromszöget</b> alkot, az <b>F</b> az átfogó:</p>
+<div class="figure">${svgBontas({})}<span class="cap">ferde vektor felbontása: F az átfogó</span></div>
+<div class="column">Fx² + Fy² = F²
+Fx² = F² − Fy²
+Fy² = F² − Fx²</div>
+<div class="works">
+${work("F = 5 N,  Fy = 3 N,  Fx = ?", [
+  ["Fx² = F² − Fy²", "Pitagorasz-tétel"],
+  ["Fx² = 25 − 9 = <i>16</i>", ""],
+  ["Fx = √16", ""]
+], "Fx = 4 N")}
+</div>
+
+<h2>5. Munka ferde erőnél</h2>
+<div class="figure">${svgMunka({ ang:35, label:"F", s:"s", parts:true })}<span class="cap">csak a vízszintes összetevő esik az elmozdulás irányába</span></div>
+<p>Az elmozdulás vízszintes, ezért munkát a <b>vízszintes összetevő</b> végez — a definíció szerint csak az <b>erő irányába eső</b> elmozdulás számít. Az <span class="m">Fy</span> merőleges az elmozdulásra, ezért <b>nem végez munkát</b>.</p>
+<div class="column"><b>W = Fx · s</b></div>
+<div class="works">
+${work("F = 50 N,  Fy = 30 N,  s = 6 m", [
+  ["Fx² = 50² − 30²", ""],
+  ["Fx² = 2500 − 900 = <i>1600</i>", ""],
+  ["Fx = √1600 = <i>40 N</i>", ""],
+  ["W = Fx · s = 40 · 6", ""]
+], "W = 240 J")}
+</div>
+<p>Ugyanakkora erő ferdén húzva ugyanazon az úton <b>kevesebb</b> munkát végez, mint vízszintesen, mert <span class="m">Fx</span> kisebb, mint <span class="m">F</span>.</p>
+
+<div class="note trap">
+  <p class="note-label">Tipikus hibák</p>
+  <p>Az elmozdulás <b>méterben</b> kell: 80 cm = 0,8 m.</p>
+  <p>Ferde erőnél nem az egész <b>F</b>-fel szorzol, hanem az <b>Fx</b>-szel.</p>
+  <p>Az összetevőnél <b>kivonás</b> kell: <span class="m">Fx² = F² − Fy²</span>. Ellenőrzés: az összetevő mindig <b>kisebb</b>, mint F.</p>
+  <p>A négyzetgyököt ne hagyd le: ha <span class="m">Fx² = 16</span>, akkor <span class="m">Fx = 4 N</span>, nem 16.</p>
+  <p>Ha nincs elmozdulás (a falat tolod), a munka <b>nulla</b>, akármekkora az erő.</p>
+</div>
+`;
+
 const LESSON_FORG = `
 <p class="lead">Egy üveget kézzel nehéz kinyitni, sörnyitóval könnyű. Egy ajtót a zsanér mellett alig tudsz megmozdítani, a kilincsnél simán. Ugyanakkora erő — más hatás. A különbség a <b>távolság</b>: milyen messze hat az erő a forgástengelytől.</p>
 
@@ -7288,7 +7420,7 @@ const SUBJECTS = [
     name: "Fizika",
     calc: true,
     meta: "AJ",
-    desc: "Newton törvényei, inerciarendszer, lendület, sűrűség, erők és forgatónyomaték — elmélet és számolás.",
+    desc: "Newton törvényei, inerciarendszer, lendület, sűrűség, erők, forgatónyomaték és munka — elmélet és számolás.",
     tagline: "Elmélet és gyakorlat külön ágon. A számolós feladatokhoz ott a számológép az oldal alján.",
     groups: [
       { kind:"elmelet",   label:"Elmélet",   note:"a három törvény és az inerciarendszer" },
@@ -7296,7 +7428,8 @@ const SUBJECTS = [
       { kind:"lendulet",  label:"Lendület", note:"p = m · v, erőlökés, megmaradás" },
       { kind:"suruseg",   label:"Sűrűség",  note:"ρ = m / V, az állandó hányados" },
       { kind:"ero",       label:"Nehézségi erő és rugóerő", note:"vektorok iránya, Hooke-törvény" },
-      { kind:"forgatas",  label:"Forgatónyomaték", note:"M = F · k, egyensúly, ferde erő, alátámasztás" }
+      { kind:"forgatas",  label:"Forgatónyomaték", note:"M = F · k, egyensúly, ferde erő, alátámasztás" },
+      { kind:"munka",     label:"Munka", note:"W = F · s, pálya és elmozdulás, ferde erő felbontása" }
     ],
     topics: [
       {
@@ -8603,6 +8736,280 @@ const SUBJECTS = [
             explain:"Az erő ferdén, α szögben hat a rúdra, ezért kell a sin α is: M = F · k · sin α. Az M = F · k csak merőleges erőnél igaz." }
         ]
       },
+      {
+        kind: "munka",
+        id: "fiz-munka-lecke",
+        lesson: true,
+        title: "Így csináld — magyarázat ábrákkal",
+        sub: "W = F · s, pálya és elmozdulás, a ferde erő felbontása és a munkája",
+        eyebrow: "Fizika · munka",
+        heading: "Munka",
+        body: LESSON_MUNKA,
+        practice: ["fiz-munka-elm", "fiz-munka-szam", "fiz-munka-ferde", "fiz-munka-abra"]
+      },
+      {
+        kind: "munka",
+        id: "fiz-munka-elm",
+        title: "Munka — fogalmak",
+        sub: "a definíció, jele, mértékegysége, pálya és elmozdulás",
+        questions: [
+          { q:"Mit jelent a munka a fizikában?",
+            options:["Az erő és az erő irányában történő elmozdulás szorzatát", "Az erő és az idő szorzatát", "A tömeg és a sebesség szorzatát", "Az erő és az erőkar szorzatát"],
+            correct:0,
+            explain:"Munka = erő × az erő irányában történő elmozdulás. Az erő és az idő szorzata az erőlökés, a tömeg és a sebesség szorzata a lendület, az erő és az erőkar szorzata a forgatónyomaték." },
+          { q:"Mi a munka jele?",
+            options:["W", "M", "J", "p"],
+            correct:0,
+            explain:"A munka jele W (az angol work szóból). Az M a forgatónyomaték, a p a lendület jele, a J pedig a munka mértékegysége." },
+          { q:"Mi a munka képlete?",
+            options:["W = F · s", "W = F / s", "W = m · v", "W = F · k"],
+            correct:0,
+            explain:"Munka = erő szorozva elmozdulással: W = F · s. Az m · v a lendület, az F · k a forgatónyomaték." },
+          { q:"Mi a munka mértékegysége?",
+            options:["J (joule)", "N (newton)", "N/m", "kg · m/s"],
+            correct:0,
+            explain:"A munka mértékegysége a joule: J = N · m. A newton az erő, az N/m a rugóállandó, a kg · m/s a lendület egysége." },
+          { q:"Mivel egyenlő 1 J?",
+            options:["1 N · 1 m", "1 N / 1 m", "1 kg · 1 m", "1 N · 1 s"],
+            correct:0,
+            explain:"W = F · s, ezért a mértékegység is szorzat: 1 J = 1 N · 1 m." },
+          { q:"Mit jelöl a munka képletében az s?",
+            options:["Az elmozdulást, méterben", "Az időt, másodpercben", "A sebességet", "A test tömegét"],
+            correct:0,
+            explain:"Itt az s az elmozdulás (és nem a secundum): a kezdőpontból a végpontba mutató szakasz, méterben." },
+          { q:"Mi a pálya?",
+            options:["Az a vonal, amelyen a test ténylegesen haladt", "A kezdőpontból a végpontba mutató egyenes", "A test sebessége", "Az erő iránya"],
+            correct:0,
+            explain:"A pálya a test valódi útvonala — lehet görbe is. A kezdőpontból a végpontba mutató egyenes az elmozdulás." },
+          { q:"Mi az elmozdulás?",
+            options:["A kezdőpontból a végpontba mutató egyenes szakasz", "Az a görbe vonal, amelyen a test haladt", "A test helye a mozgás végén", "Az erő nagysága"],
+            correct:0,
+            explain:"Az elmozdulás a kezdőpontot (A) és a végpontot (B) összekötő egyenes, irányítva A-ból B-be. Ez kerül a munka képletébe." },
+          { q:"Teljes erődből tolsz egy falat, de az nem mozdul. Mennyi munkát végzel fizikai értelemben?",
+            options:["Nullát, mert nincs elmozdulás", "Sokat, mert nagy az erő", "Annyit, amekkora az erő", "Ez az időtől függ"],
+            correct:0,
+            explain:"W = F · s, és ha s = 0, akkor W = 0 — akármekkora is az erő. Fáradni elfáradsz, de fizikai munkát nem végzel." },
+          { q:"Egy táskát függőleges erővel tartasz, miközben vízszintesen sétálsz. Végez-e munkát a tartóerőd?",
+            options:["Nem, mert az erő merőleges az elmozdulásra", "Igen, mert a táska mozog", "Igen, mert erőt fejtesz ki", "Csak ha gyorsan sétálsz"],
+            correct:0,
+            explain:"A munkában csak az erő irányába eső elmozdulás számít. A tartóerő függőleges, az elmozdulás vízszintes — az erő irányában nincs elmozdulás, így W = 0." },
+          { q:"Ugyanakkora erővel kétszer akkora úton húzol egy dobozt. Hogyan változik a munka?",
+            options:["Kétszer akkora lesz", "Négyszer akkora lesz", "Fele akkora lesz", "Nem változik"],
+            correct:0,
+            explain:"W = F · s — az elmozdulás kétszerezése kétszerezi a szorzatot is." },
+          { q:"Ferdén húzol egy dobozt, és az vízszintesen mozdul el. Az erő melyik összetevője végez munkát?",
+            options:["A vízszintes (Fx)", "A függőleges (Fy)", "Mindkettő egyformán", "Egyik sem"],
+            correct:0,
+            explain:"Csak az elmozdulás irányába eső összetevő végez munkát: W = Fx · s. A függőleges Fy merőleges az elmozdulásra." },
+          { q:"Milyen összefüggés van a ferde erő (F) és az összetevői (Fx, Fy) között?",
+            options:["Fx² + Fy² = F²", "Fx + Fy = F", "Fx · Fy = F", "Fx − Fy = F"],
+            correct:0,
+            explain:"Az Fx, az Fy és az F derékszögű háromszöget alkot, az F az átfogó — Pitagorasz-tétel: Fx² + Fy² = F²." },
+          { q:"Milyen egységben kell az elmozdulást a munka képletébe írni?",
+            options:["Méterben", "Centiméterben", "Kilométerben", "Mindegy, csak következetes legyen"],
+            correct:0,
+            explain:"A joule newton szor méter, ezért méter kell: 150 cm-et előbb 1,5 m-re váltasz, különben százszoros lesz az eredmény." }
+        ]
+      },
+      {
+        kind: "munka",
+        id: "fiz-munka-szam",
+        title: "Munka — számolás",
+        sub: "W = F · s és átrendezése, átváltással és emeléssel",
+        questions: [
+          { q:"Mekkora munkát végez az erő?",
+            given:"F = 50 N\ns = 4 m",
+            options:["200 J", "12,5 J", "54 J", "0,08 J"],
+            correct:0,
+            explain:"W = F · s = 50 · 4 = 200 J." },
+          { q:"Mekkora munkát végez az erő?",
+            given:"F = 20 N\ns = 150 cm",
+            options:["30 J", "3000 J", "300 J", "3 J"],
+            correct:0,
+            explain:"Előbb átváltás: 150 cm = 1,5 m. W = F · s = 20 · 1,5 = 30 J." },
+          { q:"Mekkora munkát végez az erő?",
+            given:"F = 120 N\ns = 2,5 m",
+            options:["300 J", "48 J", "122,5 J", "30 J"],
+            correct:0,
+            explain:"W = F · s = 120 · 2,5 = 300 J." },
+          { q:"Mekkora munkát végez az erő?",
+            given:"F = 8 N\ns = 50 cm",
+            options:["4 J", "400 J", "16 J", "0,4 J"],
+            correct:0,
+            explain:"50 cm = 0,5 m, így W = 8 · 0,5 = 4 J." },
+          { q:"Mekkora munkát végez az erő?",
+            given:"F = 35 N\ns = 20 m",
+            options:["700 J", "55 J", "1,75 J", "70 J"],
+            correct:0,
+            explain:"W = F · s = 35 · 20 = 700 J." },
+          { q:"Mekkora erővel húzták a testet?",
+            given:"W = 600 J\ns = 3 m",
+            options:["200 N", "1800 N", "603 N", "20 N"],
+            correct:0,
+            explain:"F = W / s = 600 / 3 = 200 N." },
+          { q:"Mekkora utat tett meg a test az erő irányában?",
+            given:"W = 450 J\nF = 150 N",
+            options:["3 m", "67 500 m", "0,33 m", "300 m"],
+            correct:0,
+            explain:"s = W / F = 450 / 150 = 3 m." },
+          { q:"Mekkora erővel húzták a testet?",
+            given:"W = 240 J\ns = 80 cm",
+            options:["300 N", "3 N", "192 N", "30 N"],
+            correct:0,
+            explain:"80 cm = 0,8 m. F = W / s = 240 / 0,8 = 300 N." },
+          { q:"Mekkora utat tett meg a test az erő irányában?",
+            given:"W = 1500 J\nF = 250 N",
+            options:["6 m", "0,17 m", "1250 m", "60 m"],
+            correct:0,
+            explain:"s = W / F = 1500 / 250 = 6 m." },
+          { q:"Mennyi munkát végzel, ha egy 5 kg-os testet egyenletesen 2 m magasra emelsz?",
+            given:"m = 5 kg\ns = 2 m (felfelé)\ng = 10 m/s²",
+            options:["100 J", "10 J", "25 J", "1000 J"],
+            correct:0,
+            explain:"Egyenletes emelésnél akkora erő kell, mint a nehézségi erő: F = m · g = 5 · 10 = 50 N. W = F · s = 50 · 2 = 100 J." },
+          { q:"Mennyi munkát végzel, ha egy 12 kg-os testet egyenletesen 0,5 m magasra emelsz?",
+            given:"m = 12 kg\ns = 0,5 m (felfelé)\ng = 10 m/s²",
+            options:["60 J", "6 J", "240 J", "24 J"],
+            correct:0,
+            explain:"F = m · g = 12 · 10 = 120 N, W = F · s = 120 · 0,5 = 60 J. A 6 J akkor jön ki, ha kimarad a g." },
+          { q:"Mennyi munkát végzel, ha 300 N erővel tolsz egy falat, ami nem mozdul el?",
+            given:"F = 300 N\ns = 0 m",
+            options:["0 J", "300 J", "30 J", "Nem lehet kiszámolni"],
+            correct:0,
+            explain:"Nincs elmozdulás: s = 0, így W = 300 · 0 = 0 J." },
+          { q:"Egy dobozt 90 J munkával húztál el. Mennyi a munka, ha ugyanakkora erővel kétszer akkora úton húzod?",
+            options:["180 J", "45 J", "90 J", "360 J"],
+            correct:0,
+            explain:"W = F · s: az erő ugyanannyi, az út kétszeres, így a munka is kétszeres: 2 · 90 = 180 J." }
+        ]
+      },
+      {
+        kind: "munka",
+        id: "fiz-munka-ferde",
+        title: "Ferde erő — felbontás és munka",
+        sub: "Fx² + Fy² = F², és a munka: W = Fx · s",
+        questions: [
+          { q:"Mekkora az erő vízszintes összetevője?",
+            given:"F = 5 N\nFy = 3 N",
+            options:["4 N", "2 N", "8 N", "16 N"],
+            correct:0,
+            explain:"Fx² = F² − Fy² = 25 − 9 = 16, így Fx = √16 = 4 N. A 16 N akkor jön ki, ha kimarad a gyökvonás." },
+          { q:"Mekkora az erő függőleges összetevője?",
+            given:"F = 10 N\nFx = 8 N",
+            options:["6 N", "2 N", "18 N", "36 N"],
+            correct:0,
+            explain:"Fy² = F² − Fx² = 100 − 64 = 36, így Fy = √36 = 6 N." },
+          { q:"Mekkora a ferde erő?",
+            given:"Fx = 6 N\nFy = 8 N",
+            options:["10 N", "14 N", "2 N", "100 N"],
+            correct:0,
+            explain:"F² = Fx² + Fy² = 36 + 64 = 100, így F = √100 = 10 N. Az összetevőket nem lehet egyszerűen összeadni (6 + 8 = 14)." },
+          { q:"Mekkora az erő vízszintes összetevője?",
+            given:"F = 13 N\nFy = 5 N",
+            options:["12 N", "8 N", "18 N", "144 N"],
+            correct:0,
+            explain:"Fx² = 169 − 25 = 144, így Fx = √144 = 12 N." },
+          { q:"Mekkora az erő vízszintes összetevője?",
+            given:"F = 25 N\nFy = 7 N",
+            options:["24 N", "18 N", "32 N", "576 N"],
+            correct:0,
+            explain:"Fx² = 625 − 49 = 576, így Fx = √576 = 24 N." },
+          { q:"Melyik képlettel számolod ki az Fx-et, ha az F és az Fy adott?",
+            options:["Fx² = F² − Fy²", "Fx² = F² + Fy²", "Fx = F − Fy", "Fx = F · Fy"],
+            correct:0,
+            explain:"Pitagorasz-tétel: Fx² + Fy² = F², ebből Fx² = F² − Fy². Az összetevő mindig kisebb, mint az F, ezért kivonás kell." },
+          { q:"Melyik képlettel számolod ki az Fy-t, ha az F és az Fx adott?",
+            options:["Fy² = F² − Fx²", "Fy² = Fx² − F²", "Fy = F + Fx", "Fy² = F² + Fx²"],
+            correct:0,
+            explain:"Fx² + Fy² = F²-ből: Fy² = F² − Fx²." },
+          { q:"Mekkora munkát végez a ferde erő, ha a test vízszintesen mozdul el?",
+            given:"F = 50 N\nFy = 30 N\ns = 6 m",
+            options:["240 J", "300 J", "180 J", "480 J"],
+            correct:0,
+            explain:"Fx² = 2500 − 900 = 1600, Fx = 40 N. W = Fx · s = 40 · 6 = 240 J. A 300 J az egész F-fel számolt (hibás) eredmény." },
+          { q:"Mekkora munkát végez a ferde erő, ha a test vízszintesen mozdul el?",
+            given:"F = 10 N\nFy = 6 N\ns = 2 m",
+            options:["16 J", "20 J", "12 J", "32 J"],
+            correct:0,
+            explain:"Fx² = 100 − 36 = 64, Fx = 8 N. W = Fx · s = 8 · 2 = 16 J." },
+          { q:"Mekkora munkát végez a ferde erő, ha a test vízszintesen mozdul el?",
+            given:"F = 100 N\nFx = 80 N\ns = 5 m",
+            options:["400 J", "500 J", "300 J", "900 J"],
+            correct:0,
+            explain:"A vízszintes összetevő adott: W = Fx · s = 80 · 5 = 400 J. Az 500 J az egész F-fel számolt eredmény." },
+          { q:"Mekkora munkát végez a ferde erő, ha a test vízszintesen mozdul el?",
+            given:"F = 20 N\nFy = 12 N\ns = 50 cm",
+            options:["8 J", "10 J", "800 J", "6 J"],
+            correct:0,
+            explain:"Fx² = 400 − 144 = 256, Fx = 16 N. 50 cm = 0,5 m, így W = 16 · 0,5 = 8 J." },
+          { q:"Mennyi munkát végez a függőleges összetevő (Fy), ha a test vízszintesen mozdul el?",
+            options:["0 J, mert merőleges az elmozdulásra", "Fy · s", "F · s", "Fx · Fy"],
+            correct:0,
+            explain:"Az Fy irányában a test nem mozdul el, ezért az Fy nem végez munkát. A munkát csak az Fx végzi." },
+          { q:"Ugyanakkora erővel húzol egy dobozt egyszer vízszintesen, egyszer ferdén, ugyanakkora úton. Mikor végzel több munkát?",
+            options:["Vízszintesen, mert ferdén csak az Fx dolgozik, és az kisebb, mint az F", "Ferdén, mert az erő nagyobb", "Egyformán, mert az erő ugyanakkora", "Ferdén, mert két összetevő dolgozik"],
+            correct:0,
+            explain:"Vízszintesen az egész erő az elmozdulás irányába esik (W = F · s), ferdén csak az Fx (W = Fx · s), és Fx < F." }
+        ]
+      },
+      {
+        kind: "munka",
+        id: "fiz-munka-abra",
+        title: "Ábraolvasás — munka",
+        sub: "pálya és elmozdulás, húzott test, a ferde erő összetevői",
+        questions: [
+          { q:"Mit jelöl az ábrán az A-ból B-be mutató egyenes nyíl?",
+            fig:{ type:"palya", nev:"?", cap:"a test A-ból B-be jut" },
+            options:["Az elmozdulást", "A pályát", "Az erőt", "A sebességet"],
+            correct:0,
+            explain:"Az elmozdulás a kezdőpontból (A) a végpontba (B) mutató egyenes. A görbe vonal a pálya." },
+          { q:"Mit jelöl az ábrán a görbe vonal?",
+            fig:{ type:"palya", nev:"s", palya:"?", cap:"a test A-ból B-be jut" },
+            options:["A pályát — amerre a test ténylegesen haladt", "Az elmozdulást", "Az erő irányát", "A test sebességét"],
+            correct:0,
+            explain:"A pálya a test valódi útvonala. Az egyenes nyíl A-ból B-be az elmozdulás." },
+          { q:"Melyik hosszabb az ábrán: a pálya vagy az elmozdulás?",
+            fig:{ type:"palya", cap:"a görbe a pálya, a nyíl az elmozdulás" },
+            options:["A pálya, mert az elmozdulás a két pont közti egyenes", "Az elmozdulás", "Mindig egyformák", "Nem lehet összehasonlítani"],
+            correct:0,
+            explain:"Két pont között az egyenes a legrövidebb, ezért a görbe pálya hosszabb, mint az elmozdulás." },
+          { q:"Mekkora munkát végez az F erő?",
+            fig:{ type:"munka", label:"F = 40 N", s:"s = 3 m", cap:"a test vízszintesen mozdul el" },
+            options:["120 J", "13,3 J", "43 J", "1,2 J"],
+            correct:0,
+            explain:"Az erő és az elmozdulás egy irányba mutat: W = F · s = 40 · 3 = 120 J." },
+          { q:"Mekkora munkát végez az F erő?",
+            fig:{ type:"munka", label:"F = 25 N", s:"s = 80 cm", cap:"a test vízszintesen mozdul el" },
+            options:["20 J", "2000 J", "200 J", "31,25 J"],
+            correct:0,
+            explain:"80 cm = 0,8 m, így W = F · s = 25 · 0,8 = 20 J." },
+          { q:"Mit jelöl az ábrán a kérdőjeles nyíl?",
+            fig:{ type:"munka", label:"F", s:"?", cap:"szaggatottan a test végső helyzete" },
+            options:["Az elmozdulást: a test kezdő és végső helyzete közti távolságot", "A doboz szélességét", "Az erőt", "A súrlódási erőt"],
+            correct:0,
+            explain:"A szaggatott doboz a test végső helyzete; a két helyzet közti nyíl az elmozdulás (s)." },
+          { q:"Az erő melyik összetevője végez munkát?",
+            fig:{ type:"munka", ang:35, parts:true, cap:"ferde erő és a két összetevője" },
+            options:["Fx, mert az esik az elmozdulás irányába", "Fy, mert felfelé húz", "Mindkettő", "Egyik sem"],
+            correct:0,
+            explain:"Az elmozdulás vízszintes, ezért csak a vízszintes összetevő végez munkát: W = Fx · s. Az Fy merőleges az elmozdulásra." },
+          { q:"Milyen összefüggés igaz az ábrán?",
+            fig:{ type:"bontas", cap:"ferde vektor felbontása" },
+            options:["Fx² + Fy² = F²", "Fx + Fy = F", "F² + Fx² = Fy²", "Fx · Fy = F"],
+            correct:0,
+            explain:"A három erő derékszögű háromszöget alkot, az F az átfogó — Pitagorasz-tétel: Fx² + Fy² = F²." },
+          { q:"Mekkora az Fx?",
+            fig:{ type:"bontas", F:"F = 10 N", Fx:"Fx = ?", Fy:"Fy = 6 N", ar:[8, 6], cap:"ferde vektor felbontása" },
+            options:["8 N", "4 N", "16 N", "64 N"],
+            correct:0,
+            explain:"Fx² = F² − Fy² = 100 − 36 = 64, így Fx = √64 = 8 N." },
+          { q:"Mekkora munkát végez a ferde erő?",
+            fig:{ type:"munka", ang:37, parts:true, label:"F = 50 N", fy:"Fy = 30 N", s:"s = 4 m", cap:"a test vízszintesen mozdul el" },
+            options:["160 J", "200 J", "120 J", "320 J"],
+            correct:0,
+            explain:"Fx² = 50² − 30² = 1600, Fx = 40 N. W = Fx · s = 40 · 4 = 160 J. A 200 J az egész F-fel számolt (hibás) eredmény." }
+        ]
+      },
     ]
   },
   {
@@ -8652,6 +9059,11 @@ const SUBJECTS = [
 /* Minden tartalmi módosításnál új sor az ELEJÉRE: ido = helyi idő ("ÉÉÉÉ-HH-NN ÓÓ:PP"),
    tipus = "uj" (új tananyag) | "bovult" (meglévő lecke/kvíz bővült). A címet a SUBJECTS adja. */
 const FRISSITESEK = [
+  { ido:"2026-11-29 15:26", tantargy:"fizika", id:"fiz-munka-lecke", tipus:"uj" },
+  { ido:"2026-11-29 15:26", tantargy:"fizika", id:"fiz-munka-elm",   tipus:"uj" },
+  { ido:"2026-11-29 15:26", tantargy:"fizika", id:"fiz-munka-szam",  tipus:"uj" },
+  { ido:"2026-11-29 15:26", tantargy:"fizika", id:"fiz-munka-ferde", tipus:"uj" },
+  { ido:"2026-11-29 15:26", tantargy:"fizika", id:"fiz-munka-abra",  tipus:"uj" },
   { ido:"2026-11-17 17:29", tantargy:"prog", id:"prog-jegyzet", tipus:"uj" },
   { ido:"2026-11-17 17:29", tantargy:"prog", id:"prog-kereso",  tipus:"uj" },
   { ido:"2026-11-16 18:58", tantargy:"inttech", id:"inttech-jegyzet", tipus:"uj" },
@@ -9017,7 +9429,18 @@ const FREE = {
         "Rugóra akasztott, nyugvó testnél F_r = F_g, vagyis D · Δl = m · g.",
         "Számolás előtt a hosszt méterre kell váltani: 5 cm = 0,05 m."
       ],
-      extra:"Ha a diák számolási példát ír, ellenőrizd a számolást, az átváltásokat és az erők irányát is." }
+      extra:"Ha a diák számolási példát ír, ellenőrizd a számolást, az átváltásokat és az erők irányát is." },
+    { id:"munka", label:"Munka",
+      task:"Mi a munka a fizikában, hogyan számoljuk, mi a mértékegysége? Mi a különbség a pálya és az elmozdulás között, és hogyan számolunk, ha az erő ferdén hat?",
+      ref:[
+        "Munka: az erő és az erő irányában történő elmozdulás szorzata; jele W, képlete W = F · s.",
+        "Mértékegysége a joule: 1 J = 1 N · m.",
+        "Az s az elmozdulás (a kezdőpontból a végpontba mutató egyenes), méterben; a pálya az a vonal, amelyen a test ténylegesen haladt.",
+        "Ha nincs elmozdulás, vagy az erő merőleges az elmozdulásra, az erő nem végez munkát (W = 0).",
+        "A ferde erőt vízszintes (Fx) és függőleges (Fy) összetevőre bontjuk; a három derékszögű háromszöget alkot: Fx² + Fy² = F².",
+        "Vízszintes elmozdulásnál csak a vízszintes összetevő végez munkát: W = Fx · s."
+      ],
+      extra:"Ha a diák számolási példát ír, ellenőrizd a számolást, az átváltásokat és a gyökvonást is." }
   ],
 
   matek: [

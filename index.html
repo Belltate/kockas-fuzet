@@ -2957,10 +2957,53 @@ function sqAnyQuestion(n, type){
 const sqAnyType = () => { const r = Math.random(); return r < .6 ? "calc" : r < .85 ? "cols" : "carry"; };
 const sqAnyRound = () => shuffled(SQ_ANY_POOL).slice(0, 12).map(n => sqAnyQuestion(n, sqAnyType()));
 
+/* négyzetgyök becslése fejben (babiloni módszer): √N ≈ a + (N − a²) / (2a), ahol a² a legnagyobb
+   négyzetszám, ami nem nagyobb N-nél. A becslés mindig egy kicsit nagyobb a valódi értéknél. */
+const GYOK_POOL = [];
+for(let n = 10; n <= 120; n++) if(Math.sqrt(n) % 1 !== 0) GYOK_POOL.push(n);
+const gyokAlap = n => Math.floor(Math.sqrt(n));
+const gyokBecsles = n => { const a = gyokAlap(n); return a + (n - a * a) / (2 * a); };
+const gyF = x => String(+x.toFixed(2)).replace(".", ",");          /* 2 tizedesre, tizedesvesszővel */
+const gyokMagyar = n => {
+  const a = gyokAlap(n), r = n - a * a;
+  return "A legnagyobb négyzetszám " + n + " alatt: " + a * a + " = " + a + "², tehát " + a + " + valami. Számláló: "
+    + n + " − " + a * a + " = " + r + ", nevező: 2 · " + a + " = " + 2 * a + ". √" + n + " ≈ " + a + " + " + r + "/" + 2 * a
+    + " ≈ " + gyF(gyokBecsles(n)) + " (a valódi érték " + gyF(Math.sqrt(n)) + ").";
+};
+function gyokQuestion(n, type){
+  const a = gyokAlap(n), r = n - a * a;
+  const tobbi = (jo, cands) => {
+    const out = [];
+    for(const x of cands){ if(out.length === 3) break; if(x !== jo && !out.includes(x)) out.push(x); }
+    return out;
+  };
+  if(type === "alap"){
+    const jo = String(a);
+    return { q:"√" + n + " becslésénél melyik számból indulsz?",
+      options:[jo].concat(tobbi(jo, [a + 1, a - 1, a + 2, Math.round(n / 2), a - 2].filter(x => x > 0).map(String))), correct:0,
+      explain:"Az a szám kell, amelynek a négyzete még éppen nem nagyobb " + n + "-nál: " + a + "² = " + a * a + ", de "
+        + (a + 1) + "² = " + (a + 1) * (a + 1) + " már nagyobb. Ezért √" + n + " = " + a + " + valami." };
+  }
+  if(type === "tort"){
+    const jo = r + "/" + 2 * a;
+    return { q:"√" + n + " ≈ " + a + " + ? — mi a tört?",
+      options:[jo].concat(tobbi(jo, [r + "/" + a, (n - a) + "/" + 2 * a, 2 * a + "/" + r, r + "/" + 2 * (a + 1), (r + 1) + "/" + 2 * a])), correct:0,
+      explain:"Számláló: " + n + " − " + a + "² = " + r + " (a négyzetszámot vonod ki, nem az alapszámot). Nevező: az alapszám kétszerese, 2 · "
+        + a + " = " + 2 * a + ". Tipikus hiba, ha a 2-es szorzó kimarad: " + r + "/" + a + "." };
+  }
+  const jo = gyF(gyokBecsles(n));
+  return { q:"Becsüld meg fejben: √" + n,
+    options:[jo].concat(tobbi(jo, [gyF(a + r / a), gyF(a + r / 10), gyF(a + 1 + r / (2 * a)), gyF(a - 1 + r / (2 * a)), gyF(a + (r + 1) / (2 * a))])), correct:0,
+    explain:gyokMagyar(n) + (r > a ? " Ha a szám közel van a következő négyzetszámhoz, a becslés kevésbé pontos." : "") };
+}
+const gyokType = () => { const r = Math.random(); return r < .6 ? "calc" : r < .8 ? "tort" : "alap"; };
+const gyokRound = () => shuffled(GYOK_POOL).slice(0, 12).map(n => gyokQuestion(n, gyokType()));
+
 const mixTricks = () => shuffled(
-  pick11(2, false, 2).concat(pick11(2, true, 3), pick11(3, true, 2)).map(q11)
-    .concat(shuffled(SQ_BASES).slice(0, 6).map(a => sqQuestion(a, Math.random() < .7 ? "calc" : "rev")))
-    .concat(shuffled(SQ_ANY_POOL).slice(0, 7).map(n => sqAnyQuestion(n, Math.random() < .75 ? "calc" : "cols")))
+  pick11(2, false, 2).concat(pick11(2, true, 2), pick11(3, true, 2)).map(q11)
+    .concat(shuffled(SQ_BASES).slice(0, 5).map(a => sqQuestion(a, Math.random() < .7 ? "calc" : "rev")))
+    .concat(shuffled(SQ_ANY_POOL).slice(0, 5).map(n => sqAnyQuestion(n, Math.random() < .75 ? "calc" : "cols")))
+    .concat(shuffled(GYOK_POOL).slice(0, 4).map(n => gyokQuestion(n, Math.random() < .75 ? "calc" : "tort")))
 );
 
 /* kidolgozott példa a magyarázathoz: sorok [számolás, megjegyzés], a végén az eredmény */
@@ -3031,6 +3074,48 @@ const LESSON_5 = `
 <div class="column">(10a + 5)² = 100a² + 100a + 25
            = 100 · <b>a(a + 1)</b> + 25</div>
 <p>A 100-zal szorzás miatt kerül az <b>a(a + 1)</b> a 25 elé. Tizedes törtre is megy: <span class="m">7,5² = 56,25</span>.</p>
+`;
+
+const LESSON_GYOK = `
+<p class="lead">A √81 könnyű, de mennyi a <b>√87</b>? Nem négyzetszám gyökét is megbecsülheted fejben, pár másodperc alatt:</p>
+<div class="column"><b>√N ≈ a + (N − a²) / (2a)</b></div>
+<p>ahol <b>a²</b> a legnagyobb négyzetszám, ami még nem nagyobb N-nél.</p>
+<h2>Előtte: a négyzetszámok 1-től 10-ig</h2>
+<div class="sqgrid" style="grid-template-columns:repeat(5,minmax(0,1fr))">${[1,2,3,4,5,6,7,8,9,10].map(a =>
+  '<div class="sq"><span class="k">' + a + '²</span><span class="v"><b>' + a * a + '</b></span></div>').join("")}</div>
+<h2>Lépések</h2>
+<ol>
+  <li>Keresd meg a <b>legnagyobb négyzetszámot</b> N alatt: <span class="m">87 → 81 = 9²</span>. Az eredmény <b>9 + valami</b>.</li>
+  <li><b>Számláló:</b> N mínusz a négyzetszám: <span class="m">87 − 81 = 6</span></li>
+  <li><b>Nevező:</b> az alapszám kétszerese: <span class="m">2 · 9 = 18</span></li>
+  <li>Add hozzá: <span class="m">9 + 6/18 = 9 + 1/3 ≈ 9,33</span></li>
+</ol>
+<div class="works">
+  ${work("√87", [["81 = 9² → 9 + …", "legnagyobb négyzetszám alatta"], ["9 + <b>6</b>/<b>18</b>", "87 − 81 = 6, 2 · 9 = 18"], ["9 + 1/3", "valódi: 9,327"]], "≈ 9,33")}
+  ${work("√39", [["36 = 6² → 6 + …", ""], ["6 + <b>3</b>/<b>12</b>", "39 − 36 = 3, 2 · 6 = 12"], ["6 + 1/4", "valódi: 6,245"]], "≈ 6,25")}
+  ${work("√69", [["64 = 8² → 8 + …", ""], ["8 + <b>5</b>/<b>16</b>", "69 − 64 = 5, 2 · 8 = 16"], ["8 + 0,3125", "valódi: 8,307"]], "≈ 8,31")}
+  ${work("√27", [["25 = 5² → 5 + …", ""], ["5 + <b>2</b>/<b>10</b>", "27 − 25 = 2, 2 · 5 = 10"]], "≈ 5,2")}
+</div>
+<div class="note">
+  <p class="note-label">Mindig egy kicsit nagyobb</p>
+  <p>A becslés mindig <b>kicsit nagyobb</b> a valódi értéknél (9,33 &gt; 9,327). Akkor a legpontosabb, ha N <b>közel van</b> az alatta lévő négyzetszámhoz.</p>
+</div>
+<div class="note trap">
+  <p class="note-label">Vigyázz: kis számnál pontatlan</p>
+  <p><span class="m">√2 ≈ 1 + 1/2 = 1,5</span> — a valódi érték <span class="m">1,414</span>, ez már messze van.</p>
+  <p>Ilyenkor <b>ismételd meg</b> a becsült értékkel: <span class="m">1,5² = 2,25</span>, így a számláló <span class="m">2 − 2,25 = −0,25</span> (negatív, tehát <b>levonod</b>), a nevező <span class="m">2 · 1,5 = 3</span>:</p>
+  <p><span class="m">1,5 − 0,25/3 = 1,5 − 1/12 ≈ 1,417</span> — sokkal közelebb. Ha még pontosabb kell, ismételd tovább.</p>
+</div>
+<div class="note trap">
+  <p class="note-label">Tipikus hibák</p>
+  <p>A nevező az alapszám <b>kétszerese</b>: √87-nél 18, nem 9 (a 6/9 → 9,67 rossz).</p>
+  <p>A számlálóban a <b>négyzetszámot</b> vonod ki: 87 − 81, nem 87 − 9.</p>
+</div>
+<h2>Miért működik?</h2>
+<p>Keressük azt a kis t-t, amire <span class="m">(a + t)² = N</span>. A nevezetes azonossággal:</p>
+<div class="column">(a + t)² = a² + 2at + t²</div>
+<p>Ha t kicsi, a <span class="m">t²</span> elhanyagolható, így <span class="m">N ≈ a² + 2at</span>, ebből <span class="m">t ≈ (N − a²) / (2a)</span>. Az elhagyott t² miatt jön ki mindig egy kicsit nagyobb érték.</p>
+<p>A módszert már az ókori <b>babiloniak</b> ismerték; később <b>Newton</b> általánosította (Newton-módszer).</p>
 `;
 
 const LESSON_ANY = `
@@ -4458,7 +4543,7 @@ const SUBJECTS = [
     name: "Matematika",
     calc: true,
     meta: "mat_1 · BZ",
-    desc: "Szögfüggvények (ctg nélkül), másodfokú egyenlet teljes négyzetté kiegészítéssel, és a Fejszámolás mappái: × 11, négyzetre emelés fejben.",
+    desc: "Szögfüggvények (ctg nélkül), másodfokú egyenlet teljes négyzetté kiegészítéssel, és a Fejszámolás mappái: × 11, négyzetre emelés és négyzetgyök becslése fejben.",
     tagline: "Minden témánál előbb a magyarázat, utána a gyakorlás. A másodfokúnál a parabola rajza is ott van az ábrás kvízben; a Fejszámolás mappáiban nincs számológép.",
     groups: [
       { kind:"elmelet",   label:"Elmélet",   note:"szögfüggvények — mit miért csinálsz" },
@@ -4991,11 +5076,87 @@ const SUBJECTS = [
         build: sqAnyRound
       },
       {
+        kind: "trukkgyok",
+        id: "gyok-lecke",
+        lesson: true,
+        title: "Így csináld — magyarázat",
+        sub: "√N ≈ a + (N − a²) / (2a), kidolgozott példák, mikor pontatlan, miért működik",
+        eyebrow: "Fejszámolás · négyzetgyök becslése",
+        heading: "Négyzetgyök becslése fejben",
+        body: LESSON_GYOK,
+        practice: ["gyok-elm", "gyok-gy", "tr-mix"]
+      },
+      {
+        kind: "trukkgyok",
+        id: "gyok-elm",
+        noCalc: true,
+        title: "Gyökbecslés — szabályok",
+        sub: "honnan indulsz, mi a számláló és a nevező, mikor pontatlan",
+        questions: [
+          { q:"Mi az első lépés √N becslésénél?",
+            options:["Megkeresed a legnagyobb négyzetszámot, ami még nem nagyobb N-nél","Elosztod N-t kettővel","Megkeresed a legközelebbi páros számot","Négyzetre emeled N-t"],
+            correct:0,
+            explain:"√87-nél ez a 81 = 9², így az eredmény 9 + egy tört lesz." },
+          { q:"Mi kerül a tört számlálójába?",
+            options:["N és a négyzetszám különbsége (N − a²)","Az alapszám kétszerese (2a)","N és az alapszám különbsége (N − a)","Maga az N"],
+            correct:0,
+            explain:"√87-nél 87 − 81 = 6. A négyzetszámot vonod ki, nem az alapszámot (87 − 9 rossz lenne)." },
+          { q:"Mi kerül a tört nevezőjébe?",
+            options:["Az alapszám kétszerese (2a)","Maga az alapszám (a)","Az alapszám négyzete (a²)","Mindig 10"],
+            correct:0,
+            explain:"√87-nél 2 · 9 = 18. A 2-es szorzó a leggyakrabban kimaradó lépés." },
+          { q:"Mi a módszer képlete?",
+            options:["√N ≈ a + (N − a²) / (2a)","√N ≈ a + (N − a) / a","√N ≈ N / (2a)","√N ≈ a² + (N − a) / 2"],
+            correct:0,
+            explain:"a² a legnagyobb négyzetszám N alatt; a tört a „maradék” osztva az alapszám kétszeresével." },
+          { q:"Mennyi √87 a trükkel?",
+            options:["9 + 6/18 ≈ 9,33","9 + 6/9 ≈ 9,67","9 + 87/18 ≈ 13,83","8 + 23/16 ≈ 9,44"],
+            correct:0,
+            explain:"81 = 9², 87 − 81 = 6, 2 · 9 = 18 → 9 + 1/3 ≈ 9,33. A valódi érték 9,327." },
+          { q:"Mennyi √39 a trükkel?",
+            options:["6,25","6,5","6,3","7,25"],
+            correct:0,
+            explain:"36 = 6², 39 − 36 = 3, 2 · 6 = 12 → 6 + 3/12 = 6 + 1/4 = 6,25. A valódi érték 6,245. A 6,5 akkor jön ki, ha kimarad a 2-es szorzó." },
+          { q:"Mennyi √27 a trükkel?",
+            options:["5,2","5,4","5,02","6,2"],
+            correct:0,
+            explain:"25 = 5², 27 − 25 = 2, 2 · 5 = 10 → 5 + 2/10 = 5,2. A valódi érték 5,196." },
+          { q:"Mennyi √69 a trükkel?",
+            options:["8 + 5/16 ≈ 8,31","8 + 5/8 ≈ 8,63","8 + 61/16 ≈ 11,81","7 + 20/14 ≈ 8,43"],
+            correct:0,
+            explain:"64 = 8², 69 − 64 = 5, 2 · 8 = 16 → 8 + 5/16 = 8,3125. A valódi érték 8,307." },
+          { q:"Hogyan viszonyul a becslés a valódi értékhez?",
+            options:["Mindig egy kicsit nagyobb","Mindig egy kicsit kisebb","Mindig pontosan egyenlő","Hol nagyobb, hol kisebb, véletlenszerűen"],
+            correct:0,
+            explain:"(a + t)² = a² + 2at + t² — a módszer elhagyja a t²-et, ezért a becslés négyzete kicsit nagyobb N-nél. Pl. 9,33 > 9,327." },
+          { q:"Mikor a legpontosabb a becslés?",
+            options:["Ha N közel van az alatta lévő négyzetszámhoz","Ha N közel van a fölötte lévő négyzetszámhoz","Ha N nagyon kicsi, pl. 2","Mindig ugyanolyan pontos"],
+            correct:0,
+            explain:"Minél kisebb a tört, annál kisebb az elhagyott t², és annál pontosabb a becslés. √2-nél (1,5 a 1,414 helyett) már nagy a hiba." },
+          { q:"√2-re a trükk 1,5-öt ad, de a valódi érték 1,414. Mit tehetsz?",
+            options:["Megismétled a becsült értékkel: 1,5 − 0,25/3 ≈ 1,417","Hozzáadsz 1-et","Elosztod 2-vel","Semmit, ennél pontosabb nem lehet"],
+            correct:0,
+            explain:"1,5² = 2,25, így a számláló 2 − 2,25 = −0,25, a nevező 2 · 1,5 = 3 → 1,5 − 1/12 ≈ 1,417. Minden ismétlés pontosabb." },
+          { q:"Ki ismerte már ezt a módszert?",
+            options:["Az ókori babiloniak; később Newton általánosította","Csak a mai számológépek","Az ókori rómaiak, de Newton elvetette","Senki, ez egy új trükk"],
+            correct:0,
+            explain:"Babiloni módszernek is hívják; Newton a 17. században általánosította (Newton-módszer)." }
+        ]
+      },
+      {
+        kind: "trukkgyok",
+        id: "gyok-gy",
+        noCalc: true,
+        title: "Gyökbecslés — gyakorlás",
+        sub: "√10-től √120-ig: becslés, a tört, honnan indulsz",
+        build: gyokRound
+      },
+      {
         kind: "trukkmix",
         id: "tr-mix",
         noCalc: true,
-        title: "Mind a három trükk — vegyes, 20 kérdés",
-        sub: "× 11, 5-re végződő és bármely kétjegyű négyzet keverve, minden indításkor más",
+        title: "Mind a négy trükk — vegyes, 20 kérdés",
+        sub: "× 11, 5-re végződő és bármely kétjegyű négyzet, gyökbecslés keverve, minden indításkor más",
         build: mixTricks
       }
     ]
@@ -9059,6 +9220,10 @@ const SUBJECTS = [
 /* Minden tartalmi módosításnál új sor az ELEJÉRE: ido = helyi idő ("ÉÉÉÉ-HH-NN ÓÓ:PP"),
    tipus = "uj" (új tananyag) | "bovult" (meglévő lecke/kvíz bővült). A címet a SUBJECTS adja. */
 const FRISSITESEK = [
+  { ido:"2026-12-03 18:15", tantargy:"matek", id:"gyok-lecke", tipus:"uj" },
+  { ido:"2026-12-03 18:15", tantargy:"matek", id:"gyok-elm",   tipus:"uj" },
+  { ido:"2026-12-03 18:15", tantargy:"matek", id:"gyok-gy",    tipus:"uj" },
+  { ido:"2026-12-03 18:15", tantargy:"matek", id:"tr-mix",     tipus:"bovult" },
   { ido:"2026-11-29 15:26", tantargy:"fizika", id:"fiz-munka-lecke", tipus:"uj" },
   { ido:"2026-11-29 15:26", tantargy:"fizika", id:"fiz-munka-elm",   tipus:"uj" },
   { ido:"2026-11-29 15:26", tantargy:"fizika", id:"fiz-munka-szam",  tipus:"uj" },
@@ -10090,7 +10255,8 @@ if(!PUBLIC_BUILD) (function(){
   const M = [
     { id:"fej-11",  title:"Szorzás 11-gyel", sub:"két- és háromjegyű számok, átvitel", kinds:["trukk11"] },
     { id:"fej-5",   title:"5-re végződő szám négyzete", sub:"a szám eleje × a nála eggyel nagyobb, mögé 25", kinds:["trukk5"] },
-    { id:"fej-any", title:"Bármely kétjegyű szám négyzete", sub:"három oszlop: a² | 2ab | b², átvitel jobbról", kinds:["trukkany"] }
+    { id:"fej-any", title:"Bármely kétjegyű szám négyzete", sub:"három oszlop: a² | 2ab | b², átvitel jobbról", kinds:["trukkany"] },
+    { id:"fej-gyok", title:"Négyzetgyök becslése fejben", sub:"√N ≈ a + (N − a²) / (2a) — a babiloni módszer", kinds:["trukkgyok"] }
   ];
   const bent = new Set();
   const mappak = M.map(m => ({

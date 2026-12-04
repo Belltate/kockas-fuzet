@@ -1324,10 +1324,41 @@ function svgPalya(o){
   return `<svg viewBox="0 0 300 180" role="img" aria-label="Pálya és elmozdulás">${out}</svg>`;
 }
 
+/* ---------- emelés állócsigával: a kötelet ember húzza, a teher h magasra emelkedik ---------- */
+/* o = { m, h, fem, fg (címkék), ember:false → ember nélkül } */
+function svgEmeles(o){
+  const gy = 178, cx = 228, cy = 52, r = 15, bx = cx + r, top = 112, bh = 30;
+  let out = hatchLine(20, 160, 292, null);
+  out += `<line x1="${cx}" y1="20" x2="${cx}" y2="${cy}" class="fig-thin"/>`;
+  out += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="${cx}" cy="${cy}" r="2.4" class="fig-pivot"/>`;
+  /* kötél: a teher fölött függőlegesen, a csiga bal oldaláról ferdén le az ember kezéhez */
+  out += `<line x1="${bx}" y1="${cy}" x2="${bx}" y2="${top}" class="fig-thin"/>`;
+  if(o.ember !== false){
+    const hx = 150, hy = 120;
+    out += `<line x1="${cx - r}" y1="${cy}" x2="${hx}" y2="${hy}" class="fig-thin"/>`;
+    out += `<circle cx="128" cy="98" r="9" fill="none" stroke="currentColor" stroke-width="1.5"/>`
+        +  `<line x1="128" y1="107" x2="128" y2="145" stroke="currentColor" stroke-width="1.5"/>`
+        +  `<line x1="128" y1="145" x2="116" y2="${gy}" stroke="currentColor" stroke-width="1.5"/>`
+        +  `<line x1="128" y1="145" x2="140" y2="${gy}" stroke="currentColor" stroke-width="1.5"/>`
+        +  `<line x1="128" y1="116" x2="${hx}" y2="${hy}" stroke="currentColor" stroke-width="1.5"/>`;
+  }
+  out += hatchLine(gy, 20, 292, null);
+  out += `<rect x="${bx - 24}" y="${top}" width="48" height="${bh}" rx="3" class="fig-body"/>` + txt(bx, top + bh / 2, o.m || "m", "fig-side");
+  out += vecArrow(bx + 14, top, bx + 14, top - 34, "f") + txt(bx + 20, top - 26, o.fem || "F_em", "fig-lbl f", "start");
+  out += vecArrow(bx, top + bh, bx, top + bh + 28, "g") + txt(bx - 7, top + bh + 18, o.fg || "F_g", "fig-lbl g", "end");
+  /* h: a teher alja és a talaj között */
+  const hx2 = bx + 36;
+  out += `<line x1="${hx2}" y1="${top + bh}" x2="${hx2}" y2="${gy}" class="fig-thin"/>`
+      +  `<line x1="${hx2 - 5}" y1="${top + bh}" x2="${hx2 + 5}" y2="${top + bh}" class="fig-thin"/>`
+      +  `<line x1="${hx2 - 5}" y1="${gy}" x2="${hx2 + 5}" y2="${gy}" class="fig-thin"/>`
+      +  txt(hx2 + 7, (top + bh + gy) / 2, o.h || "h", "fig-ang", "start");
+  return `<svg viewBox="0 0 300 196" role="img" aria-label="Teher emelése állócsigával">${out}</svg>`;
+}
+
 const figHTML = f => !f ? "" :
   (f.type === "force" ? svgForce(f) : f.type === "spring" ? svgSpring(f) :
    f.type === "torque" ? svgTorque(f) : f.type === "lever" ? svgLever(f) : f.type === "parab" ? svgParab(f) :
-   f.type === "munka" ? svgMunka(f) : f.type === "bontas" ? svgBontas(f) : f.type === "palya" ? svgPalya(f) :
+   f.type === "munka" ? svgMunka(f) : f.type === "emeles" ? svgEmeles(f) : f.type === "bontas" ? svgBontas(f) : f.type === "palya" ? svgPalya(f) :
    f.type === "right" ? svgRight(f) : svgIso(f)) +
   '<span class="cap">' + (f.cap || "az ábra méretarányos") + '</span>';
 
@@ -3934,6 +3965,65 @@ ${work("F = 50 N,  Fy = 30 N,  s = 6 m", [
   <p>Az összetevőnél <b>kivonás</b> kell: <span class="m">Fx² = F² − Fy²</span>. Ellenőrzés: az összetevő mindig <b>kisebb</b>, mint F.</p>
   <p>A négyzetgyököt ne hagyd le: ha <span class="m">Fx² = 16</span>, akkor <span class="m">Fx = 4 N</span>, nem 16.</p>
   <p>Ha nincs elmozdulás (a falat tolod), a munka <b>nulla</b>, akármekkora az erő.</p>
+</div>
+
+<h2>6. Munka és energia</h2>
+<div class="column"><b>ΔE = W</b></div>
+<p>A <b>ΔE</b> az <b>energiaváltozás</b>. Amennyi munkát végzünk egy testen, annyival változik az energiája — ezért az energia mértékegysége is a <b>joule</b>.</p>
+
+<h2>7. Emelési munka és helyzeti energia</h2>
+<div class="figure">${svgEmeles({})}<span class="cap">a teher h magasra emelkedik · egyenletes emelésnél F_em = F_g</span></div>
+<p>Egyenletes emelésnél akkora erővel kell húzni, mint a teher súlya: <span class="m">F_em = F_g = m · g</span>. Az elmozdulás a magasság (<b>h</b>), így:</p>
+<div class="column"><b>emelési munka:    W = m · g · h</b>
+<b>helyzeti energia: E_h = m · g · h</b></div>
+<p>Az emelési munka a testben <b>helyzeti energiaként</b> tárolódik (ΔE = W): a magasabbra emelt testnek több az energiája.</p>
+<div class="works">
+${work("m = 5 kg,  h = 2 m", [
+  ["W = m · g · h", "g = 10 m/s²"],
+  ["W = 5 · 10 · 2", ""]
+], "100 J")}
+${work("m = 4 kg,  h = 50 cm", [
+  ["h = 50 cm = <i>0,5 m</i>", "a magasság is méterben"],
+  ["E_h = 4 · 10 · 0,5", ""]
+], "E_h = 20 J")}
+</div>
+
+<h2>8. Teljesítmény</h2>
+<div class="column"><b>P = ΔE / t = W / t</b></div>
+<ul>
+  <li>jele: <span class="m">P</span> — megmutatja, <b>mennyi munkát</b> végzünk (mennyi energia változik) <b>egységnyi idő alatt</b></li>
+  <li>mértékegysége: <span class="m">W</span> (watt) <span class="m">= J / s</span></li>
+</ul>
+<div class="note">
+  <p class="note-label">Ne keverd össze</p>
+  <p>A <b>W</b> betű kétszer szerepel: dőlt <b><i>W</i></b> a <b>munka</b> jele (joule-ban), a <b>W</b> mint mértékegység a <b>watt</b> (a teljesítményé).</p>
+</div>
+<div class="works">
+${work("W = 1200 J,  t = 1 perc", [
+  ["t = 1 perc = <i>60 s</i>", "az idő másodpercben"],
+  ["P = W / t = 1200 / 60", ""]
+], "P = 20 W")}
+${work("m = 50 kg,  h = 4 m,  t = 10 s", [
+  ["W = 50 · 10 · 4 = <i>2000 J</i>", "emelési munka"],
+  ["P = 2000 / 10", ""]
+], "P = 200 W")}
+</div>
+
+<h2>9. Hatásfok</h2>
+<div class="column"><b>η = E_hasznos / E_összes</b></div>
+<p>A <b>hatásfok</b> (η, éta) megmutatja, hogy a befektetett (<b>összes</b>) energia mekkora része <b>hasznosul</b>. Nincs mértékegysége, gyakran százalékban adjuk meg. Mindig <b>kisebb, mint 1</b> (100%), mert az energia egy része elvész (pl. hővé alakul a súrlódás miatt).</p>
+<div class="works">
+${work("E_hasznos = 300 J,  E_összes = 400 J", [
+  ["η = 300 / 400", ""],
+  ["η = <i>0,75</i>", "százalékban: · 100"]
+], "η = 75%")}
+</div>
+
+<div class="note trap">
+  <p class="note-label">Tipikus hibák — energia és teljesítmény</p>
+  <p>Az emelési munkánál a <b>g</b>-t ne hagyd ki: 5 kg · 2 m nem 10 J, hanem 5 · 10 · 2 = 100 J.</p>
+  <p>Az időt <b>másodpercben</b> írd be: 1 perc = 60 s.</p>
+  <p>A hatásfoknál a <b>hasznos</b> kerül felülre — ha 1-nél nagyobb jött ki, felcserélted.</p>
 </div>
 `;
 
@@ -7581,7 +7671,7 @@ const SUBJECTS = [
     name: "Fizika",
     calc: true,
     meta: "AJ",
-    desc: "Newton törvényei, inerciarendszer, lendület, sűrűség, erők, forgatónyomaték és munka — elmélet és számolás.",
+    desc: "Newton törvényei, inerciarendszer, lendület, sűrűség, erők, forgatónyomaték, munka, energia és teljesítmény — elmélet és számolás.",
     tagline: "Elmélet és gyakorlat külön ágon. A számolós feladatokhoz ott a számológép az oldal alján.",
     groups: [
       { kind:"elmelet",   label:"Elmélet",   note:"a három törvény és az inerciarendszer" },
@@ -7590,7 +7680,7 @@ const SUBJECTS = [
       { kind:"suruseg",   label:"Sűrűség",  note:"ρ = m / V, az állandó hányados" },
       { kind:"ero",       label:"Nehézségi erő és rugóerő", note:"vektorok iránya, Hooke-törvény" },
       { kind:"forgatas",  label:"Forgatónyomaték", note:"M = F · k, egyensúly, ferde erő, alátámasztás" },
-      { kind:"munka",     label:"Munka", note:"W = F · s, pálya és elmozdulás, ferde erő felbontása" }
+      { kind:"munka",     label:"Munka, energia, teljesítmény", note:"W = F · s, ferde erő, W = m · g · h, P = W / t, hatásfok" }
     ],
     topics: [
       {
@@ -8902,11 +8992,11 @@ const SUBJECTS = [
         id: "fiz-munka-lecke",
         lesson: true,
         title: "Így csináld — magyarázat ábrákkal",
-        sub: "W = F · s, pálya és elmozdulás, a ferde erő felbontása és a munkája",
-        eyebrow: "Fizika · munka",
-        heading: "Munka",
+        sub: "W = F · s, ferde erő, emelési munka, helyzeti energia, teljesítmény és hatásfok",
+        eyebrow: "Fizika · munka és energia",
+        heading: "Munka, energia, teljesítmény",
         body: LESSON_MUNKA,
-        practice: ["fiz-munka-elm", "fiz-munka-szam", "fiz-munka-ferde", "fiz-munka-abra"]
+        practice: ["fiz-munka-elm", "fiz-munka-szam", "fiz-munka-ferde", "fiz-energia-elm", "fiz-energia-szam", "fiz-telj", "fiz-munka-abra"]
       },
       {
         kind: "munka",
@@ -9115,9 +9205,205 @@ const SUBJECTS = [
       },
       {
         kind: "munka",
+        id: "fiz-energia-elm",
+        title: "Energia, teljesítmény, hatásfok — fogalmak",
+        sub: "ΔE = W, W = m · g · h, E_h, P = W / t, a watt, η",
+        questions: [
+          { q:"Mit jelent a ΔE?",
+            options:["Az energiaváltozást", "Az összes energiát", "A hatásfokot", "Az elmozdulást"],
+            correct:0,
+            explain:"A Δ (delta) változást jelöl: ΔE = energiaváltozás." },
+          { q:"Milyen kapcsolat van az energiaváltozás és a munka között?",
+            options:["ΔE = W", "ΔE = W · t", "ΔE = W / t", "ΔE = F / s"],
+            correct:0,
+            explain:"Amennyi munkát végzünk a testen, annyival változik az energiája: ΔE = W. Ezért az energia mértékegysége is a joule." },
+          { q:"Mi az emelési munka képlete?",
+            options:["W = m · g · h", "W = m · h", "W = F / h", "W = m · g / h"],
+            correct:0,
+            explain:"Egyenletes emelésnél F_em = m · g, az elmozdulás a h magasság: W = F · s = m · g · h." },
+          { q:"Mi a helyzeti energia képlete?",
+            options:["E_h = m · g · h", "E_h = m · h", "E_h = F · t", "E_h = m · g"],
+            correct:0,
+            explain:"A felemelt test helyzeti energiája ugyanannyi, mint az emelési munka: E_h = m · g · h." },
+          { q:"Egyenletes emelésnél mekkora az emelőerő (F_em)?",
+            options:["Akkora, mint a nehézségi erő: F_em = m · g", "Kisebb, mint a nehézségi erő", "Kétszer akkora, mint a nehézségi erő", "Nulla"],
+            correct:0,
+            explain:"Egyenletes mozgásnál az erők egyensúlyban vannak: az emelőerő felfelé, a nehézségi erő lefelé, egyenlő nagyságú." },
+          { q:"Mit mutat meg a teljesítmény?",
+            options:["Mennyi munkát végzünk egységnyi idő alatt", "Mennyi az összes munka", "Mekkora az erő", "Mekkora rész hasznosul az energiából"],
+            correct:0,
+            explain:"P = W / t: a munka (energiaváltozás) osztva az idővel. Az utolsó lehetőség a hatásfok." },
+          { q:"Mi a teljesítmény képlete?",
+            options:["P = W / t", "P = W · t", "P = F · s", "P = t / W"],
+            correct:0,
+            explain:"Teljesítmény = munka / idő, vagy ugyanez energiaváltozással: P = ΔE / t." },
+          { q:"Mi a teljesítmény mértékegysége?",
+            options:["W (watt) = J / s", "J (joule)", "N (newton)", "J · s"],
+            correct:0,
+            explain:"P = W / t, ezért joule osztva másodperccel: J / s = W (watt)." },
+          { q:"Mit fejez ki a hatásfok (η)?",
+            options:["Hogy az összes befektetett energia mekkora része hasznosul", "Hogy mennyi idő alatt végzünk munkát", "Hogy mekkora az erő", "Hogy mennyi a helyzeti energia"],
+            correct:0,
+            explain:"η = E_hasznos / E_összes — a hasznosult rész aránya a befektetetthez képest." },
+          { q:"Mi a hatásfok képlete?",
+            options:["η = E_hasznos / E_összes", "η = E_összes / E_hasznos", "η = E_hasznos · E_összes", "η = W / t"],
+            correct:0,
+            explain:"A hasznos kerül felülre. Ha fordítva írod, 1-nél nagyobb szám jön ki, ami nem lehet." },
+          { q:"Lehet-e a hatásfok 1-nél (100%-nál) nagyobb?",
+            options:["Nem, mert a hasznosult energia nem lehet több a befektetettnél", "Igen, jó gépeknél", "Igen, ha gyorsan dolgozik a gép", "Csak emelésnél"],
+            correct:0,
+            explain:"Energia nem keletkezik a semmiből, és mindig vész el belőle valamennyi (pl. a súrlódás miatt hővé alakul) — ezért η < 1." },
+          { q:"Mi a hatásfok mértékegysége?",
+            options:["Nincs mértékegysége (gyakran százalékban adjuk meg)", "J (joule)", "W (watt)", "J / s"],
+            correct:0,
+            explain:"Két energia hányadosa, a joule kiesik — ezért mértékegység nélküli szám, pl. 0,75 = 75%." },
+          { q:"Két testet ugyanolyan magasra emelünk: egy 2 kg-osat és egy 4 kg-osat. Melyiknek nagyobb a helyzeti energiája?",
+            options:["A 4 kg-osnak, kétszer akkora", "A 2 kg-osnak", "Egyforma, mert ugyanolyan magasan vannak", "Négyszer akkora a 4 kg-osé"],
+            correct:0,
+            explain:"E_h = m · g · h — ugyanakkora h mellett a kétszeres tömeg kétszeres energiát jelent." }
+        ]
+      },
+      {
+        kind: "munka",
+        id: "fiz-energia-szam",
+        title: "Emelési munka és helyzeti energia — számolás",
+        sub: "W = m · g · h és E_h = m · g · h, átváltással, visszafelé is",
+        questions: [
+          { q:"Mekkora az emelési munka?",
+            given:"m = 5 kg\nh = 2 m\ng = 10 m/s²",
+            options:["100 J", "10 J", "25 J", "1000 J"],
+            correct:0,
+            explain:"W = m · g · h = 5 · 10 · 2 = 100 J. A 10 J akkor jön ki, ha kimarad a g." },
+          { q:"Mekkora az emelési munka?",
+            given:"m = 12 kg\nh = 3 m\ng = 10 m/s²",
+            options:["360 J", "36 J", "40 J", "3600 J"],
+            correct:0,
+            explain:"W = 12 · 10 · 3 = 360 J." },
+          { q:"Mekkora az emelési munka?",
+            given:"m = 0,5 kg\nh = 4 m\ng = 10 m/s²",
+            options:["20 J", "2 J", "200 J", "1,25 J"],
+            correct:0,
+            explain:"W = 0,5 · 10 · 4 = 20 J." },
+          { q:"Mekkora a test helyzeti energiája?",
+            given:"m = 2 kg\nh = 10 m\ng = 10 m/s²",
+            options:["200 J", "20 J", "2000 J", "5 J"],
+            correct:0,
+            explain:"E_h = m · g · h = 2 · 10 · 10 = 200 J." },
+          { q:"Mekkora a test helyzeti energiája?",
+            given:"m = 4 kg\nh = 50 cm\ng = 10 m/s²",
+            options:["20 J", "2000 J", "2 J", "200 J"],
+            correct:0,
+            explain:"Előbb átváltás: 50 cm = 0,5 m. E_h = 4 · 10 · 0,5 = 20 J. A 2000 J a cm-rel számolt (hibás) eredmény." },
+          { q:"Egy 60 kg-os ember felmegy 3 m magasra. Mennyi munkát végez?",
+            given:"m = 60 kg\nh = 3 m\ng = 10 m/s²",
+            options:["1800 J", "180 J", "18 000 J", "200 J"],
+            correct:0,
+            explain:"W = m · g · h = 60 · 10 · 3 = 1800 J." },
+          { q:"Milyen magasra emelték a testet?",
+            given:"W = 300 J\nm = 10 kg\ng = 10 m/s²",
+            options:["3 m", "30 m", "0,3 m", "3000 m"],
+            correct:0,
+            explain:"h = W / (m · g) = 300 / (10 · 10) = 300 / 100 = 3 m." },
+          { q:"Mekkora a test tömege?",
+            given:"E_h = 500 J\nh = 5 m\ng = 10 m/s²",
+            options:["10 kg", "100 kg", "1 kg", "2500 kg"],
+            correct:0,
+            explain:"m = E_h / (g · h) = 500 / (10 · 5) = 500 / 50 = 10 kg." },
+          { q:"Egy testen 250 J munkát végzünk. Mennyivel változik az energiája?",
+            options:["250 J-lal", "0 J-lal", "125 J-lal", "Ebből nem lehet tudni"],
+            correct:0,
+            explain:"ΔE = W: amennyi munkát végzünk, annyival változik az energia — 250 J." },
+          { q:"Egy 3 kg-os testet 2 m magasról 5 m magasra emelünk. Mennyi az emelési munka?",
+            given:"m = 3 kg\nh₁ = 2 m → h₂ = 5 m\ng = 10 m/s²",
+            options:["90 J", "150 J", "60 J", "210 J"],
+            correct:0,
+            explain:"A magasságváltozás számít: h = 5 − 2 = 3 m. W = 3 · 10 · 3 = 90 J." },
+          { q:"Mekkora erő kell egy 8 kg-os test egyenletes emeléséhez?",
+            options:["80 N", "8 N", "0,8 N", "800 N"],
+            correct:0,
+            explain:"Egyenletes emelésnél F_em = F_g = m · g = 8 · 10 = 80 N." },
+          { q:"Mennyivel nő egy 1,5 kg-os könyv helyzeti energiája, ha 80 cm magasra, a polcra tesszük?",
+            given:"m = 1,5 kg\nh = 80 cm\ng = 10 m/s²",
+            options:["12 J", "1200 J", "120 J", "1,2 J"],
+            correct:0,
+            explain:"80 cm = 0,8 m. ΔE = m · g · h = 1,5 · 10 · 0,8 = 12 J." }
+        ]
+      },
+      {
+        kind: "munka",
+        id: "fiz-telj",
+        title: "Teljesítmény és hatásfok — számolás",
+        sub: "P = W / t, perc → s, η = E_hasznos / E_összes",
+        questions: [
+          { q:"Mekkora a teljesítmény?",
+            given:"W = 600 J\nt = 3 s",
+            options:["200 W", "1800 W", "603 W", "0,005 W"],
+            correct:0,
+            explain:"P = W / t = 600 / 3 = 200 W." },
+          { q:"Mekkora a teljesítmény?",
+            given:"W = 1200 J\nt = 1 perc",
+            options:["20 W", "1200 W", "72 000 W", "600 W"],
+            correct:0,
+            explain:"1 perc = 60 s. P = W / t = 1200 / 60 = 20 W." },
+          { q:"Mennyi munkát végez a gép?",
+            given:"P = 50 W\nt = 10 s",
+            options:["500 J", "5 J", "60 J", "0,2 J"],
+            correct:0,
+            explain:"W = P · t = 50 · 10 = 500 J." },
+          { q:"Mennyi ideig dolgozott a gép?",
+            given:"P = 100 W\nW = 2000 J",
+            options:["20 s", "200 000 s", "0,05 s", "1900 s"],
+            correct:0,
+            explain:"t = W / P = 2000 / 100 = 20 s." },
+          { q:"Egy 50 kg-os diák 10 s alatt felmegy 4 m magasra. Mekkora a teljesítménye?",
+            given:"m = 50 kg\nh = 4 m\nt = 10 s\ng = 10 m/s²",
+            options:["200 W", "2000 W", "20 W", "500 W"],
+            correct:0,
+            explain:"W = m · g · h = 50 · 10 · 4 = 2000 J, P = W / t = 2000 / 10 = 200 W." },
+          { q:"Mekkora a teljesítmény, ha 30 s alatt 900 J-lal változik az energia?",
+            given:"ΔE = 900 J\nt = 30 s",
+            options:["30 W", "27 000 W", "870 W", "0,03 W"],
+            correct:0,
+            explain:"P = ΔE / t = 900 / 30 = 30 W." },
+          { q:"Két daru ugyanannyi munkát végez: az egyik 10 s, a másik 20 s alatt. Melyiknek nagyobb a teljesítménye?",
+            options:["Amelyik 10 s alatt végez, kétszer akkora", "Amelyik 20 s alatt végez", "Egyforma, mert ugyanannyi a munka", "Ebből nem lehet tudni"],
+            correct:0,
+            explain:"P = W / t: ugyanannyi munka fele annyi idő alatt kétszeres teljesítmény." },
+          { q:"Mekkora a hatásfok?",
+            given:"E_hasznos = 60 J\nE_összes = 100 J",
+            options:["0,6 (60%)", "1,67", "40%", "6000"],
+            correct:0,
+            explain:"η = E_hasznos / E_összes = 60 / 100 = 0,6 = 60%. Az 1,67 a felcserélt hányados — 1-nél nagyobb nem lehet." },
+          { q:"Mekkora a hatásfok?",
+            given:"E_hasznos = 300 J\nE_összes = 400 J",
+            options:["75%", "133%", "25%", "0,075%"],
+            correct:0,
+            explain:"η = 300 / 400 = 0,75 = 75%." },
+          { q:"Mennyi energia hasznosul?",
+            given:"E_összes = 500 J\nη = 0,8 (80%)",
+            options:["400 J", "625 J", "100 J", "499,2 J"],
+            correct:0,
+            explain:"E_hasznos = η · E_összes = 0,8 · 500 = 400 J. A maradék 100 J elvész." },
+          { q:"Egy motor 200 J energiát kap, ebből 150 J hasznosul. Mekkora a hatásfoka?",
+            given:"E_összes = 200 J\nE_hasznos = 150 J",
+            options:["75%", "133%", "50 J", "25%"],
+            correct:0,
+            explain:"η = 150 / 200 = 0,75 = 75%. Az 50 J az elveszett energia, nem a hatásfok." },
+          { q:"Egy gép hatásfoka 0,5. Mit jelent ez?",
+            options:["A befektetett energia fele hasznosul", "Kétszer annyi energiát ad, mint amennyit kap", "Fél másodperc alatt dolgozik", "50 W a teljesítménye"],
+            correct:0,
+            explain:"η = 0,5 = 50%: a befektetett energia fele hasznos, a másik fele elvész." },
+          { q:"Melyik a teljesítmény és melyik a munka jele?",
+            options:["Teljesítmény: P, munka: W", "Teljesítmény: W, munka: P", "Mindkettő W", "Teljesítmény: η, munka: E"],
+            correct:0,
+            explain:"A munka jele W (joule-ban mérjük), a teljesítményé P (wattban). A W betű mértékegységként a wattot jelenti — ezt nem szabad összekeverni." }
+        ]
+      },
+      {
+        kind: "munka",
         id: "fiz-munka-abra",
-        title: "Ábraolvasás — munka",
-        sub: "pálya és elmozdulás, húzott test, a ferde erő összetevői",
+        title: "Ábraolvasás — munka és energia",
+        sub: "pálya és elmozdulás, húzott test, a ferde erő összetevői, emelés csigával",
         questions: [
           { q:"Mit jelöl az ábrán az A-ból B-be mutató egyenes nyíl?",
             fig:{ type:"palya", nev:"?", cap:"a test A-ból B-be jut" },
@@ -9168,7 +9454,22 @@ const SUBJECTS = [
             fig:{ type:"munka", ang:37, parts:true, label:"F = 50 N", fy:"Fy = 30 N", s:"s = 4 m", cap:"a test vízszintesen mozdul el" },
             options:["160 J", "200 J", "120 J", "320 J"],
             correct:0,
-            explain:"Fx² = 50² − 30² = 1600, Fx = 40 N. W = Fx · s = 40 · 4 = 160 J. A 200 J az egész F-fel számolt (hibás) eredmény." }
+            explain:"Fx² = 50² − 30² = 1600, Fx = 40 N. W = Fx · s = 40 · 4 = 160 J. A 200 J az egész F-fel számolt (hibás) eredmény." },
+          { q:"Mekkora az emelési munka az ábrán?",
+            fig:{ type:"emeles", m:"20 kg", h:"3 m", cap:"egyenletes emelés, g = 10 m/s²" },
+            options:["600 J", "60 J", "15 J", "6000 J"],
+            correct:0,
+            explain:"W = m · g · h = 20 · 10 · 3 = 600 J. A 60 J akkor jön ki, ha kimarad a g." },
+          { q:"Mit jelöl az ábrán a felfelé mutató F_em?",
+            fig:{ type:"emeles", fem:"F_em", fg:"F_g", cap:"a teher egyenletesen emelkedik" },
+            options:["Az emelőerőt — egyenletes emelésnél akkora, mint F_g", "A nehézségi erőt", "A teljesítményt", "A helyzeti energiát"],
+            correct:0,
+            explain:"A kötél felfelé húzza a terhet (F_em), a Föld lefelé (F_g). Egyenletes emelésnél egyenlők: F_em = m · g." },
+          { q:"Mekkora lesz a teher helyzeti energiája az ábrán?",
+            fig:{ type:"emeles", m:"8 kg", h:"5 m", ember:false, cap:"g = 10 m/s²" },
+            options:["400 J", "40 J", "4000 J", "16 J"],
+            correct:0,
+            explain:"E_h = m · g · h = 8 · 10 · 5 = 400 J." }
         ]
       },
     ]
@@ -9220,6 +9521,11 @@ const SUBJECTS = [
 /* Minden tartalmi módosításnál új sor az ELEJÉRE: ido = helyi idő ("ÉÉÉÉ-HH-NN ÓÓ:PP"),
    tipus = "uj" (új tananyag) | "bovult" (meglévő lecke/kvíz bővült). A címet a SUBJECTS adja. */
 const FRISSITESEK = [
+  { ido:"2026-12-04 20:19", tantargy:"fizika", id:"fiz-energia-elm",  tipus:"uj" },
+  { ido:"2026-12-04 20:19", tantargy:"fizika", id:"fiz-energia-szam", tipus:"uj" },
+  { ido:"2026-12-04 20:19", tantargy:"fizika", id:"fiz-telj",         tipus:"uj" },
+  { ido:"2026-12-04 20:19", tantargy:"fizika", id:"fiz-munka-lecke",  tipus:"bovult" },
+  { ido:"2026-12-04 20:19", tantargy:"fizika", id:"fiz-munka-abra",   tipus:"bovult" },
   { ido:"2026-12-03 18:15", tantargy:"matek", id:"gyok-lecke", tipus:"uj" },
   { ido:"2026-12-03 18:15", tantargy:"matek", id:"gyok-elm",   tipus:"uj" },
   { ido:"2026-12-03 18:15", tantargy:"matek", id:"gyok-gy",    tipus:"uj" },
@@ -9595,15 +9901,19 @@ const FREE = {
         "Számolás előtt a hosszt méterre kell váltani: 5 cm = 0,05 m."
       ],
       extra:"Ha a diák számolási példát ír, ellenőrizd a számolást, az átváltásokat és az erők irányát is." },
-    { id:"munka", label:"Munka",
-      task:"Mi a munka a fizikában, hogyan számoljuk, mi a mértékegysége? Mi a különbség a pálya és az elmozdulás között, és hogyan számolunk, ha az erő ferdén hat?",
+    { id:"munka", label:"Munka, energia, teljesítmény",
+      task:"Mi a munka a fizikában, hogyan számoljuk, mi a mértékegysége? Mi a különbség a pálya és az elmozdulás között, és hogyan számolunk, ha az erő ferdén hat? Mi az emelési munka, a helyzeti energia, a teljesítmény és a hatásfok?",
       ref:[
         "Munka: az erő és az erő irányában történő elmozdulás szorzata; jele W, képlete W = F · s.",
         "Mértékegysége a joule: 1 J = 1 N · m.",
         "Az s az elmozdulás (a kezdőpontból a végpontba mutató egyenes), méterben; a pálya az a vonal, amelyen a test ténylegesen haladt.",
         "Ha nincs elmozdulás, vagy az erő merőleges az elmozdulásra, az erő nem végez munkát (W = 0).",
         "A ferde erőt vízszintes (Fx) és függőleges (Fy) összetevőre bontjuk; a három derékszögű háromszöget alkot: Fx² + Fy² = F².",
-        "Vízszintes elmozdulásnál csak a vízszintes összetevő végez munkát: W = Fx · s."
+        "Vízszintes elmozdulásnál csak a vízszintes összetevő végez munkát: W = Fx · s.",
+        "Energiaváltozás: ΔE = W — amennyi munkát végzünk, annyival változik az energia (joule-ban).",
+        "Emelési munka: W = m · g · h; a felemelt test helyzeti energiája E_h = m · g · h.",
+        "Teljesítmény: P = W / t = ΔE / t, mértékegysége a watt (W = J / s).",
+        "Hatásfok: η = E_hasznos / E_összes, mértékegység nélküli (gyakran %), mindig kisebb 1-nél."
       ],
       extra:"Ha a diák számolási példát ír, ellenőrizd a számolást, az átváltásokat és a gyökvonást is." }
   ],
